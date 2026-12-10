@@ -80,6 +80,9 @@ endif()
 if(PXS_AV_OMT_INCLUDE_DIR)
     pxs_av_test(abi_omt SOURCES abi_omt.cpp)
     target_include_directories(pxs_av_test_abi_omt SYSTEM PRIVATE ${PXS_AV_OMT_INCLUDE_DIR})
+    if(MSVC) # libomt.h asks the linker for libomt.lib: only its declarations are used
+        target_link_options(pxs_av_test_abi_omt PRIVATE /NODEFAULTLIB:libomt.lib)
+    endif()
     pxs_av_run(abi_omt pxs_av_test_abi_omt)
 endif()
 

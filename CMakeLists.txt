@@ -41,7 +41,9 @@ endif()
 # Warnings and sanitizers apply to pxs-av's own targets only, never to a consumer (they are PRIVATE).
 function(pxs_av_harden target)
     if(MSVC)
-        target_compile_options(${target} PRIVATE /W4 /permissive- $<$<BOOL:${PXS_AV_WARNINGS_AS_ERRORS}>:/WX>)
+        target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8 $<$<BOOL:${PXS_AV_WARNINGS_AS_ERRORS}>:/WX>)
+        # The standard C functions Microsoft marks deprecated (_wgetenv) are used on purpose
+        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wshadow $<$<BOOL:${PXS_AV_WARNINGS_AS_ERRORS}>:-Werror>)
         if(PXS_AV_SANITIZE)
@@ -81,6 +83,9 @@ if(PXS_AV_AUDIO)
     pxs_av_module(audio src/audio.cpp)
     target_include_directories(pxs_av_audio SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/miniaudio)
     target_link_libraries(pxs_av_audio PUBLIC pxs-av::core)
+    if(MSVC)
+        target_compile_options(pxs_av_audio PRIVATE /wd4505) # miniaudio's static functions, most not called
+    endif()
     if(NOT MSVC)
         # Every function of miniaudio is static (src/audio.cpp): most are not called
         target_compile_options(pxs_av_audio PRIVATE -Wno-unused-function)
