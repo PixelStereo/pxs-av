@@ -26,8 +26,13 @@ CI builds and tests on Linux, macOS and Windows. No real runtime, card or device
 - NDI and OMT audio and metadata; interlaced video; 10-bit formats on the network transports.
 - C interface for Syphon and Spout, and a Dart package.
 - CMake install and package config.
-- Move NyxMap and Synop to pxs-av (separate work). NyxMap must then drop its own Syphon target: both define the same
-  Objective-C classes. pxs-qt may keep its copy of miniaudio, which links beside pxs-av's.
+- Move NyxMap's Syphon, Spout and sound cards to pxs-av. NyxMap must then drop its own Syphon target: both define the
+  same Objective-C classes. pxs-qt may keep its copy of miniaudio, which links beside pxs-av's.
+
+## Used by
+
+[NyxMap](https://github.com/PixelStereo/NyxMap) (NDI and OMT), and [pxs-qt](https://github.com/PixelStereo/pxs-qt)'s `pxs::atc` module (ATC
+timecode over NDI and OMT), which [Synop](https://github.com/PixelStereo/Synop) uses.
 
 ## Runtimes
 
