@@ -11,6 +11,8 @@
 namespace pxs::av::omt {
 
 Runtime runtime(const LoadOptions &options = {});
+// The library file that would be loaded, without loading it (to show it); empty: none found on disk.
+std::string locate(const LoadOptions &options = {});
 
 // Sends Bgra, Bgrx and Uyvy. OMT carries one time per frame: VideoFrame::timecode when there is one, else timestamp.
 // A received frame gives it as `timestamp`.

@@ -8,6 +8,9 @@
 
 namespace pxs::av::ndi {
 
+// The library file that would be loaded, without loading it (to show it); empty: none found on disk.
+std::string locate(const LoadOptions &options = {});
+
 // Loads the library once (never unloaded). A failed attempt is tried again at the next call.
 Runtime runtime(const LoadOptions &options = {});
 

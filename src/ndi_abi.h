@@ -50,6 +50,7 @@ constexpr uint32_t kRGBA = fourcc('R', 'G', 'B', 'A'), kRGBX = fourcc('R', 'G', 
 constexpr uint32_t kUYVY = fourcc('U', 'Y', 'V', 'Y');
 constexpr int kProgressive = 1;
 constexpr int kRecvBGRX_BGRA = 0, kRecvUYVY_BGRA = 1, kRecvRGBX_RGBA = 2;
+constexpr int kRecvBandwidthLowest = 0;
 constexpr int kRecvBandwidthHighest = 100;
 constexpr int kFrameVideo = 1;
 
