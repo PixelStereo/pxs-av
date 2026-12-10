@@ -124,7 +124,10 @@ void *openLibrary(const std::string &pathOrName, std::string *error)
 {
 #if defined(_WIN32)
     // A full path also finds the library's own dependencies beside it
-    HMODULE h = LoadLibraryExW(widen(pathOrName).c_str(), nullptr, isAbsolute(pathOrName) ? LOAD_WITH_ALTERED_SEARCH_PATH : 0);
+    std::wstring path = widen(pathOrName);
+    for (wchar_t &c : path)
+        if (c == L'/') c = L'\\';
+    HMODULE h = LoadLibraryExW(path.c_str(), nullptr, isAbsolute(pathOrName) ? LOAD_WITH_ALTERED_SEARCH_PATH : 0);
     if (!h && error) *error = "Windows error " + std::to_string(GetLastError());
     return reinterpret_cast<void *>(h);
 #else

@@ -6,9 +6,12 @@ pxs-av is **dual-licensed**, like pxs-core. Each file is available, at your choi
 2. a **commercial licence**, granted by the copyright holder under a separate written agreement, for use where the AGPL's
    terms do not fit.
 
+The AGPL comes with an [additional permission](LICENSE-EXCEPTION.md) (section 7) to combine pxs-av with the NDI runtime
+and the DeckLink driver and SDK.
+
 The SPDX expression of every file is `AGPL-3.0-only OR LicenseRef-PixelStereo-Commercial`. Nothing in this repository
 grants a commercial licence until a written agreement is signed. Contributions are accepted only with the right for the
-copyright holder to relicense them (see pxs-core's CONTRIBUTING.md). Pixel Stereo's own applications are published by
+copyright holder to relicense them (see [CONTRIBUTING.md](CONTRIBUTING.md)). Pixel Stereo's own applications are published by
 the copyright holder, who is not bound by the licence of their own code.
 
 ## Third-party code and runtimes
@@ -32,9 +35,10 @@ NDI® is a registered trademark of Vizrt NDI AB (<https://ndi.video>). The NDI *
 **runtime library** is not. An application that ships the runtime accepts the NDI SDK License Agreement and must pass
 its terms on to its users, ship the library's third-party licences beside it and follow NDI's branding rules.
 
-## Open question for the copyright holder
+## Distributing an application
 
-The AGPL does not by itself allow combining the code with a proprietary library such as the NDI runtime or the DeckLink
-driver, even loaded at run time. This does not concern Pixel Stereo's own applications or commercial licensees, but a
-third party using pxs-av under the AGPL may need an **additional permission** (AGPL section 7) for those libraries. None
-is granted today: whether to add one is the copyright holder's decision, preferably after legal advice.
+Under either licence, a binary that contains pxs-av must carry the notices of what is compiled into it:
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). A runtime you ship beside it brings its own terms: the NDI SDK License
+Agreement for the NDI runtime, the MIT texts `scripts/build_omt.py` writes for OMT.
+
+*This page describes intent; it is not legal advice. Have it reviewed before relying on it commercially.*

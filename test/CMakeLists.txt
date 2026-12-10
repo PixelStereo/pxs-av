@@ -80,6 +80,9 @@ endif()
 if(PXS_AV_OMT_INCLUDE_DIR)
     pxs_av_test(abi_omt SOURCES abi_omt.cpp)
     target_include_directories(pxs_av_test_abi_omt SYSTEM PRIVATE ${PXS_AV_OMT_INCLUDE_DIR})
+    if(MSVC) # libomt.h asks the linker for libomt.lib: only its declarations are used
+        target_link_options(pxs_av_test_abi_omt PRIVATE /NODEFAULTLIB:libomt.lib)
+    endif()
     pxs_av_run(abi_omt pxs_av_test_abi_omt)
 endif()
 
@@ -87,5 +90,9 @@ if(TARGET pxs_av)
     enable_language(C)
     add_executable(pxs_av_test_c_header c_header.c)
     target_link_libraries(pxs_av_test_c_header PRIVATE pxs_av)
+    if(WIN32) # libpxs_av.dll beside the test
+        add_custom_command(TARGET pxs_av_test_c_header POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           $<TARGET_FILE:pxs_av> $<TARGET_FILE_DIR:pxs_av_test_c_header>)
+    endif()
     pxs_av_run(c_header pxs_av_test_c_header)
 endif()
