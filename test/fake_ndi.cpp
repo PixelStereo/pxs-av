@@ -28,7 +28,7 @@ struct Recv {
 };
 std::map<std::string, Send *> senders;
 std::vector<Source> found;
-int outstanding = 0, flushes = 0, asyncSends = 0;
+int outstanding = 0, flushes = 0, asyncSends = 0, bandwidth = -1;
 
 void keep(Send *s, const VideoFrameV2 *f)
 {
@@ -41,6 +41,7 @@ void keep(Send *s, const VideoFrameV2 *f)
 FAKE int fake_ndi_outstanding() { return outstanding; }
 FAKE int fake_ndi_flushes() { return flushes; }
 FAKE int fake_ndi_async_sends() { return asyncSends; }
+FAKE int fake_ndi_bandwidth() { return bandwidth; }
 
 FAKE bool NDIlib_initialize() { return true; }
 FAKE void *NDIlib_send_create(const SendCreate *c)
@@ -76,7 +77,11 @@ FAKE const Source *NDIlib_find_get_current_sources(void *, uint32_t *n)
     *n = uint32_t(found.size());
     return found.data();
 }
-FAKE void *NDIlib_recv_create_v3(const RecvCreateV3 *c) { return new Recv{c->source_to_connect_to.p_ndi_name, 0}; }
+FAKE void *NDIlib_recv_create_v3(const RecvCreateV3 *c)
+{
+    bandwidth = c->bandwidth;
+    return new Recv{c->source_to_connect_to.p_ndi_name, 0};
+}
 FAKE void NDIlib_recv_destroy(void *p) { delete static_cast<Recv *>(p); }
 FAKE int NDIlib_recv_capture_v2(void *p, VideoFrameV2 *out, void *, void *, uint32_t)
 {

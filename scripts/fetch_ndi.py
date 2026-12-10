@@ -31,7 +31,7 @@ LIBRARY = {"Windows": "Processing.NDI.Lib.x64.dll", "Darwin": "libndi.dylib", "L
 NOTICE = """NDI runtime
 
 This application includes the NDI(R) runtime library from the NDI SDK, distributed under the NDI SDK License
-Agreement (https://ndi.video/sdk/). Its terms apply to these components only.
+Agreement (https://ndi.video/sdk/). Its terms apply to these components only; the application's third-party notices give them.
 NDI(R) is a registered trademark of Vizrt NDI AB. https://ndi.video
 
 The licences of the third-party components of the NDI library are in Processing.NDI.Lib.Licenses.txt.

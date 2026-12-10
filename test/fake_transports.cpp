@@ -118,10 +118,17 @@ int main()
     load.searchSystem = false;
     const Runtime ndiRuntime = ndi::runtime(load);
     CHECK(ndiRuntime.ok);
+    CHECK(ndi::locate(load) == ndiRuntime.path);  // the file that was loaded, found without loading
     void *fake = detail::openLibrary(ndiRuntime.path, nullptr);
-    int (*outstanding)() = nullptr, (*flushes)() = nullptr, (*asyncSends)() = nullptr;
+    int (*outstanding)() = nullptr, (*flushes)() = nullptr, (*asyncSends)() = nullptr, (*bandwidth)() = nullptr;
     CHECK(detail::resolve(fake, "fake_ndi_outstanding", outstanding) && detail::resolve(fake, "fake_ndi_flushes", flushes)
-          && detail::resolve(fake, "fake_ndi_async_sends", asyncSends));
+          && detail::resolve(fake, "fake_ndi_async_sends", asyncSends)
+          && detail::resolve(fake, "fake_ndi_bandwidth", bandwidth));
+    ReceiverOptions receiving;
+    receiving.load = load;
+    CHECK(ndi::createReceiver("x", receiving) && bandwidth() == 100);
+    receiving.lowBandwidth = true;
+    CHECK(ndi::createReceiver("x", receiving) && bandwidth() == 0);
     SenderOptions options;
     options.load = load;
     options.async = true;

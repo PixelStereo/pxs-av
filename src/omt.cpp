@@ -66,13 +66,17 @@ std::vector<std::string> candidates(const LoadOptions &options)
     return c;
 }
 
-const Api &api(const LoadOptions &options)
+// The library once loaded (never written again: an object keeps it), or nullptr and why: a copy made under the lock
+struct Loaded {
+    const Api *api;
+    Runtime state;
+};
+Loaded load(const LoadOptions &options)
 {
     static std::mutex mutex;
     static const Api *loaded = nullptr;
-    static Api failed;
     std::lock_guard<std::mutex> lock(mutex);
-    if (loaded) return *loaded;
+    if (loaded) return {loaded, loaded->state};
     Api a;
     const std::vector<std::string> c = candidates(options);
     // libomt loads its codec by name: it is loaded first, from the folder libomt will come from
@@ -87,8 +91,7 @@ const Api &api(const LoadOptions &options)
     if (!lib) {
         a.state.error = why.empty() ? "OMT library not found: give the folder that holds libomt and libvmx"
                                     : "OMT library found but not loaded: " + why;
-        failed = a;
-        return failed;
+        return {nullptr, a.state};
     }
     using detail::resolve;
     const bool send = resolve(lib, "omt_send_create", a.send_create) && resolve(lib, "omt_send_destroy", a.send_destroy)
@@ -100,20 +103,19 @@ const Api &api(const LoadOptions &options)
     resolve(lib, "omt_receive", a.receive);
     if (!send) {
         a.state.error = "incompatible OMT library: " + a.state.path;
-        failed = a;
-        return failed;
+        return {nullptr, a.state};
     }
     a.state.ok = true;
     loaded = new Api(a);
-    return *loaded;
+    return {loaded, loaded->state};
 }
 
 const Api *ready(const LoadOptions &options, bool receiving, std::string *error)
 {
     if (!discoveryRuns(error)) return nullptr;
-    const Api &a = api(options);
-    if (a.state.ok && (!receiving || a.canReceive())) return &a;
-    if (error) *error = a.state.ok ? "this OMT library cannot receive: " + a.state.path : a.state.error;
+    const Loaded l = load(options);
+    if (l.api && (!receiving || l.api->canReceive())) return l.api;
+    if (error) *error = l.api ? "this OMT library cannot receive: " + l.state.path : l.state.error;
     return nullptr;
 }
 
@@ -199,7 +201,14 @@ private:
 
 }  // namespace
 
-Runtime runtime(const LoadOptions &options) { return api(options).state; }
+Runtime runtime(const LoadOptions &options) { return load(options).state; }
+
+std::string locate(const LoadOptions &options)
+{
+    for (const std::string &c : candidates(options))
+        if (detail::isAbsolute(c) && detail::fileExists(c)) return c;
+    return {};
+}
 
 std::unique_ptr<VideoSender> createSender(const SenderOptions &options, std::string *error)
 {

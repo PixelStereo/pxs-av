@@ -24,6 +24,7 @@ int main()
     error.clear();
     CHECK(!omt::createSender(options, &error) && !error.empty());
     CHECK(!ndi::runtime(load).ok && !omt::runtime(load).ok);
+    CHECK(ndi::locate(load).empty() && omt::locate(load).empty());
     ReceiverOptions r;
     r.load = load;
     CHECK(!ndi::createReceiver("x", r) && !omt::createReceiver("x", r));

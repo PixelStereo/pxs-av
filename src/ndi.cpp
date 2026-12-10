@@ -65,22 +65,24 @@ std::vector<std::string> candidates(const LoadOptions &options)
     return c;
 }
 
-// One record per attempt, never written again once published: an object keeps the one it was given
-const Api &api(const LoadOptions &options)
+// The library once loaded (never written again: an object keeps it), or nullptr and why: a copy made under the lock
+struct Loaded {
+    const Api *api;
+    Runtime state;
+};
+Loaded load(const LoadOptions &options)
 {
     static std::mutex mutex;
     static const Api *loaded = nullptr;
-    static Api failed;
     std::lock_guard<std::mutex> lock(mutex);
-    if (loaded) return *loaded;
+    if (loaded) return {loaded, loaded->state};
     Api a;
     std::string why;
     void *lib = detail::openFirst(candidates(options), &a.state.path, &why);
     if (!lib) {
         a.state.error = why.empty() ? "NDI runtime not found: install it (ndi.video) or give the folder that holds it"
                                     : "NDI runtime found but not loaded: " + why;
-        failed = a;
-        return failed;
+        return {nullptr, a.state};
     }
     using detail::resolve;
     const bool send = resolve(lib, "NDIlib_initialize", a.initialize) && resolve(lib, "NDIlib_send_create", a.send_create)
@@ -96,19 +98,18 @@ const Api &api(const LoadOptions &options)
     resolve(lib, "NDIlib_recv_free_video_v2", a.recv_free_video_v2);
     if (!send || !a.initialize()) {
         a.state.error = !send ? "incompatible NDI library: " + a.state.path : "NDI cannot initialize on this processor";
-        failed = a;
-        return failed;
+        return {nullptr, a.state};
     }
     a.state.ok = true;
     loaded = new Api(a);
-    return *loaded;
+    return {loaded, loaded->state};
 }
 
 const Api *ready(const LoadOptions &options, bool receiving, std::string *error)
 {
-    const Api &a = api(options);
-    if (a.state.ok && (!receiving || a.canReceive())) return &a;
-    if (error) *error = a.state.ok ? "this NDI library cannot receive: " + a.state.path : a.state.error;
+    const Loaded l = load(options);
+    if (l.api && (!receiving || l.api->canReceive())) return l.api;
+    if (error) *error = l.api ? "this NDI library cannot receive: " + l.state.path : l.state.error;
     return nullptr;
 }
 
@@ -233,7 +234,14 @@ private:
 
 }  // namespace
 
-Runtime runtime(const LoadOptions &options) { return api(options).state; }
+Runtime runtime(const LoadOptions &options) { return load(options).state; }
+
+std::string locate(const LoadOptions &options)
+{
+    for (const std::string &c : candidates(options))
+        if (detail::isAbsolute(c) && detail::fileExists(c)) return c;
+    return {};
+}
 
 std::unique_ptr<VideoSender> createSender(const SenderOptions &options, std::string *error)
 {
@@ -257,7 +265,7 @@ std::unique_ptr<VideoReceiver> createReceiver(const std::string &sourceId, const
     create.color_format = options.preferred == PixelFormat::Uyvy  ? abi::kRecvUYVY_BGRA
                           : options.preferred == PixelFormat::Rgba ? abi::kRecvRGBX_RGBA
                                                                    : abi::kRecvBGRX_BGRA;
-    create.bandwidth = abi::kRecvBandwidthHighest;
+    create.bandwidth = options.lowBandwidth ? abi::kRecvBandwidthLowest : abi::kRecvBandwidthHighest;
     create.allow_video_fields = false;
     create.p_ndi_recv_name = options.name.c_str();
     void *recv = a->recv_create_v3(&create);

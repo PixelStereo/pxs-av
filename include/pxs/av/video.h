@@ -81,6 +81,8 @@ struct ReceiverOptions {
     // The format asked for: Bgra, Rgba or Uyvy. A transport may deliver another one (the frame says which); OMT has no
     // RGBA and gives BGRA.
     PixelFormat preferred = PixelFormat::Bgra;
+    // NDI only: the source's small preview stream, for a receiver that needs little more than the timecodes.
+    bool lowBandwidth = false;
 };
 
 // Pulled: no thread and no callback of its own. One thread at a time for each object.
