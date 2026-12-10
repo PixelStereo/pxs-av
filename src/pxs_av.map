@@ -1,0 +1,4 @@
+{
+    global: pxs_av_*;
+    local: *;
+};

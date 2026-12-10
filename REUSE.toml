@@ -1,0 +1,24 @@
+version = 1
+SPDX-PackageName = "pxs-av"
+SPDX-PackageDownloadLocation = "https://github.com/PixelStereo/pxs-av"
+
+# Every file of this repository is offered under the same two licences: the GNU AGPL v3, or a commercial licence granted
+# by the copyright holder under a separate agreement (see LICENSING.md). The submodules in third_party keep their own.
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "Pixel Stereo"
+SPDX-License-Identifier = "AGPL-3.0-only OR LicenseRef-PixelStereo-Commercial"
+
+# Structures and constants declared again from MIT licensed headers
+[[annotations]]
+path = "src/ndi_abi.h"
+precedence = "override"
+SPDX-FileCopyrightText = ["2023-2026 Vizrt NDI AB", "Pixel Stereo"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/omt_abi.h"
+precedence = "override"
+SPDX-FileCopyrightText = ["2025 Open Media Transport Contributors", "Pixel Stereo"]
+SPDX-License-Identifier = "MIT"
