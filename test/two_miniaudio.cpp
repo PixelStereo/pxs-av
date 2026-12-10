@@ -1,4 +1,5 @@
 // A second, ordinary miniaudio in the same program (as pxs-qt compiles one): it links, and both work.
+#define NOMINMAX
 #define MINIAUDIO_IMPLEMENTATION
 #define MA_NO_DECODING
 #define MA_NO_ENCODING

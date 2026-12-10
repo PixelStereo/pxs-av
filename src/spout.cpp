@@ -1,4 +1,4 @@
-// Spout2 (BSD 2-Clause, third_party/spout2), Direct3D 11 only. Windows only. Not yet compiled: see README.
+// Spout2 (BSD 2-Clause, third_party/spout2), Direct3D 11 only. Windows only. Never run: see README.
 #include <pxs/av/spout.h>
 
 #include "SpoutDX.h"

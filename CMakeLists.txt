@@ -11,7 +11,7 @@ option(PXS_AV_NDI "NDI transport (the runtime is loaded when used, building need
 option(PXS_AV_OMT "OMT transport (libomt is loaded when used, building needs nothing)" ON)
 option(PXS_AV_AUDIO "Sound cards, through third_party/miniaudio" ON)
 option(PXS_AV_SYPHON "Syphon (macOS), built from third_party/syphon" ON)
-option(PXS_AV_SPOUT "Spout (Windows), built from third_party/spout2: never compiled yet" OFF)
+option(PXS_AV_SPOUT "Spout (Windows), built from third_party/spout2: never run yet" OFF)
 option(PXS_AV_BUILD_SHARED_C "Also build libpxs_av, the C interface as a shared library (for dart:ffi)" OFF)
 option(PXS_AV_BUILD_TESTS "Build the pxs-av tests" ${PROJECT_IS_TOP_LEVEL})
 option(PXS_AV_WARNINGS_AS_ERRORS "Treat warnings of pxs-av's own sources as errors (CI)" OFF)
@@ -125,7 +125,7 @@ if(PXS_AV_SPOUT)
         ${spout_dir}/SpoutGL/SpoutSenderNames.cpp ${spout_dir}/SpoutGL/SpoutSharedMemory.cpp
         ${spout_dir}/SpoutGL/SpoutUtils.cpp ${spout_dir}/SpoutDirectX/SpoutDX/SpoutDX.cpp)
     set_target_properties(pxs_av_spout_sdk PROPERTIES EXPORT_NAME spout_sdk)
-    target_include_directories(pxs_av_spout_sdk PUBLIC
+    target_include_directories(pxs_av_spout_sdk SYSTEM PUBLIC
         $<BUILD_INTERFACE:${spout_dir}/SpoutGL> $<BUILD_INTERFACE:${spout_dir}/SpoutDirectX/SpoutDX>)
     target_link_libraries(pxs_av_spout_sdk PUBLIC d3d11 dxgi)
 

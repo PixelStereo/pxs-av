@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+
+permissions: { contents: read }
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # No Qt, no SDK, no hardware: NDI and OMT run against stand-ins, audio on miniaudio's silent device.
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux GCC, os: ubuntu-latest, args: -DCMAKE_CXX_COMPILER=g++ }
+          - { name: Linux Clang, os: ubuntu-latest, args: -DCMAKE_CXX_COMPILER=clang++ }
+          - { name: Linux sanitizers, os: ubuntu-latest, args: -DPXS_AV_SANITIZE=ON }
+          - { name: macOS, os: macos-latest, args: "" }
+          - { name: Windows MSVC, os: windows-latest, args: -DPXS_AV_SPOUT=ON }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      # pxs-av refuses OMT without Avahi (libomt would end the process): its tests need the service
+      - name: Start Avahi
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y avahi-daemon
+          sudo systemctl start avahi-daemon
+          test -S /run/avahi-daemon/socket
+      # The real libomt.h, at the commit scripts/build_omt.py builds: checks src/omt_abi.h against it
+      - name: Fetch libomt.h
+        shell: bash
+        run: |
+          sha=$(sed -n 's/.*"libomt": "\([0-9a-f]*\)".*/\1/p' scripts/build_omt.py)
+          git init -q "$RUNNER_TEMP/libomt"
+          git -C "$RUNNER_TEMP/libomt" fetch -q --depth 1 https://github.com/openmediatransport/libomt "$sha"
+          git -C "$RUNNER_TEMP/libomt" checkout -q FETCH_HEAD
+      - name: Configure
+        shell: bash
+        run: >
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPXS_AV_WARNINGS_AS_ERRORS=ON -DPXS_AV_BUILD_SHARED_C=ON
+          -DPXS_AV_OMT_INCLUDE_DIR="$RUNNER_TEMP/libomt" ${{ matrix.args }}
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build --build-config Release --output-on-failure
+      - name: No Qt anywhere
+        shell: bash
+        run: |
+          ! grep -R -E '#include *[<"]Q|Qt[0-9]' include src CMakeLists.txt
+      - name: Only the pxs_av_* functions are exported
+        if: runner.os != 'Windows' && !contains(matrix.args, 'SANITIZE')
+        shell: bash
+        run: |
+          lib=$(find build -maxdepth 1 \( -name 'libpxs_av.so' -o -name 'libpxs_av.dylib' \) | head -1)
+          test -n "$lib"
+          if [ "$RUNNER_OS" = macOS ]; then symbols=$(nm -gU "$lib" | awk '{print $3}' | sed 's/^_//'); else symbols=$(nm -D --defined-only "$lib" | awk '$2 != "A" {print $3}'); fi
+          if echo "$symbols" | grep -v '^pxs_av_' | grep -v '^$'; then echo "exports more than pxs_av_*"; exit 1; fi
+          test "$(echo "$symbols" | grep -c '^pxs_av_')" -eq "$(grep -c '^PXS_AV_API' include/pxs/c/pxs_av.h)"
+
+  # Every file is covered by a licence expression, and every licence it names has its text in LICENSES/.
+  reuse:
+    name: Licences (REUSE)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run --spec "reuse==6.3.0" reuse lint

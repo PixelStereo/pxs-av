@@ -14,15 +14,15 @@ pxs-av moves frames and samples. Drawing pictures and widgets stays in
 | OMT | video | video | working; tested with libomt on macOS |
 | Sound cards (miniaudio) | playback | capture | working; tested on the silent device only |
 | Syphon (macOS) | Metal texture | Metal texture | working; tested in one process |
-| Spout (Windows) | D3D11 texture | D3D11 texture | ported from NyxMap, **never compiled yet**, off by default |
+| Spout (Windows) | D3D11 texture | D3D11 texture | ported from NyxMap, compiled in CI, **never run**, off by default |
 | DeckLink | — | — | **to do**; only the pixel conversions and the mode choice are here |
 
-Nothing has been tried on Windows or Linux yet.
+CI builds and tests on Linux, macOS and Windows. No real runtime, card or device has been tried on Windows or Linux.
 
 ### To do
 
 - DeckLink playout, capture, port and mode listing, RP188 / VITC timecode (from NyxMap's `DeckLink.cpp`).
-- Compile and try Spout; build and test on Linux and Windows; CI.
+- Try Spout (CI only compiles it) and the real runtimes and devices on Linux and Windows.
 - NDI and OMT audio and metadata; interlaced video; 10-bit formats on the network transports.
 - C interface for Syphon and Spout, and a Dart package.
 - CMake install and package config.
@@ -116,5 +116,6 @@ main branch: its last release tag (`5`) is more than a hundred commits old.
 
 ## Licence
 
-AGPL-3.0-only or a commercial licence: see [LICENSING.md](LICENSING.md), which also covers NDI, OMT, Syphon, Spout,
-miniaudio and DeckLink.
+AGPL-3.0-only, with an [additional permission](LICENSE-EXCEPTION.md) for the NDI runtime and the DeckLink driver, or a
+commercial licence: see [LICENSING.md](LICENSING.md). Ship [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) with a
+binary. [CONTRIBUTING.md](CONTRIBUTING.md) says on what terms contributions are accepted.
