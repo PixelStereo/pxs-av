@@ -64,7 +64,7 @@ int main()
             client->frame(&w, &h, &isNew);  // nothing published since the last call
             CHECK(!isNew);
             bool listed = false;
-            for (const auto &source : pxs::av::syphon::servers()) listed = listed || source.id == server->sourceId();
+            for (const auto &entry : pxs::av::syphon::servers()) listed = listed || entry.id == server->sourceId();
             CHECK(listed);
         }
     }
