@@ -76,7 +76,7 @@ public:
     std::string sourceId() const override
     {
         @autoreleasepool {
-            NSString *own = m_server.serverDescription[SyphonServerDescriptionUUIDKey];
+            NSString *own = (NSString *)m_server.serverDescription[SyphonServerDescriptionUUIDKey];
             for (NSDictionary *d in [[SyphonServerDirectory sharedDirectory] servers])
                 if ([d[SyphonServerDescriptionUUIDKey] isEqual:own]) return serverId(d);
             return std::string();
