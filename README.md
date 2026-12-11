@@ -1,10 +1,11 @@
 # pxs-av
 
-Live audio and video for Pixel Stereo applications: network video, GPU texture sharing, video cards and sound cards.
+Live video for Pixel Stereo applications: network video, GPU texture sharing and video cards.
 C++17, no Qt, with a C interface for Flutter (`dart:ffi`) and other languages.
 
-pxs-av moves frames and samples. Drawing pictures and widgets stays in
-[pxs-qt](https://github.com/PixelStereo/pxs-qt) or in the applications.
+pxs-av moves frames. Drawing pictures and widgets stays in
+[pxs-qt](https://github.com/PixelStereo/pxs-qt) or in the applications. Sound cards are
+[pxs-core](https://github.com/PixelStereo/pxs-core)'s `pxs-core::audio`, which needs nothing of pxs-av.
 
 ## Status
 
@@ -12,7 +13,6 @@ pxs-av moves frames and samples. Drawing pictures and widgets stays in
 | --- | --- | --- | --- |
 | NDI | video | video | working; tested with the NDI 6 runtime on macOS |
 | OMT | video | video | working; tested with libomt on macOS |
-| Sound cards (miniaudio) | playback | capture | working; tested on the silent device only |
 | Syphon (macOS) | Metal texture | Metal texture | working; tested in one process |
 | Spout (Windows) | D3D11 texture | D3D11 texture | ported from NyxMap, compiled in CI, **never run**, off by default |
 | DeckLink | — | — | **to do**; only the pixel conversions and the mode choice are here |
@@ -26,8 +26,8 @@ CI builds and tests on Linux, macOS and Windows. No real runtime, card or device
 - NDI and OMT audio and metadata; interlaced video; 10-bit formats on the network transports.
 - C interface for Syphon and Spout, and a Dart package.
 - CMake install and package config.
-- Move NyxMap's Syphon, Spout and sound cards to pxs-av. NyxMap must then drop its own Syphon target: both define the
-  same Objective-C classes. pxs-qt may keep its copy of miniaudio, which links beside pxs-av's.
+- Move NyxMap's Syphon and Spout to pxs-av. NyxMap must then drop its own Syphon target: both define the same
+  Objective-C classes.
 
 ## Used by
 
@@ -63,7 +63,7 @@ From a parent project:
 
 ```cmake
 add_subdirectory(third_party/pxs-av)
-target_link_libraries(app PRIVATE pxs-av::ndi pxs-av::omt pxs-av::audio)
+target_link_libraries(app PRIVATE pxs-av::ndi pxs-av::omt)
 ```
 
 | Target | Option (default) | Header |
@@ -71,7 +71,6 @@ target_link_libraries(app PRIVATE pxs-av::ndi pxs-av::omt pxs-av::audio)
 | `pxs-av::core` | always | `pxs/av/video.h`, `convert.h` |
 | `pxs-av::ndi` | `PXS_AV_NDI` (ON) | `pxs/av/ndi.h` |
 | `pxs-av::omt` | `PXS_AV_OMT` (ON) | `pxs/av/omt.h` |
-| `pxs-av::audio` | `PXS_AV_AUDIO` (ON) | `pxs/av/audio.h` |
 | `pxs-av::syphon` | `PXS_AV_SYPHON` (ON, macOS) | `pxs/av/syphon.h` |
 | `pxs-av::spout` | `PXS_AV_SPOUT` (OFF, Windows) | `pxs/av/spout.h` |
 | `pxs-av::c` | always | `pxs/c/pxs_av.h` |
@@ -99,13 +98,12 @@ if (sender) {
   object is used from one thread at a time.
 - Times are in 100 ns units. NDI carries a timestamp and a timecode; OMT carries one value, the timecode when there is one.
 - `SenderOptions::async` (NDI): the buffer of a sent frame stays the library's until the next `send()` or `flush()`.
-- On macOS and iOS the application declares and asks for the microphone and local network permissions itself.
+- On macOS and iOS the application declares and asks for the local network permission itself.
 - Syphon learns of servers through the main run loop.
 
 ## Tests
 
-The tests need no hardware, SDK or network: NDI and OMT run against stand-in libraries, audio on miniaudio's silent
-device. Optional, with what is on the machine:
+The tests need no hardware, SDK or network: NDI and OMT run against stand-in libraries. Optional, with what is on the machine:
 
 ```sh
 PXS_AV_NDI_RUNTIME=/path/to/ndi PXS_AV_OMT_RUNTIME=/path/to/omt ctest --test-dir build   # real send and receive
@@ -116,7 +114,7 @@ The second checks the declared structures against the SDKs' headers.
 
 ## Dependencies
 
-Submodules pinned to commits: miniaudio 0.11.25, Spout2 2.007.018, and Syphon-Framework at `f476167`, a commit of its
+Submodules pinned to commits: Spout2 2.007.018, and Syphon-Framework at `f476167`, a commit of its
 main branch: its last release tag (`5`) is more than a hundred commits old.
 
 ## Licence

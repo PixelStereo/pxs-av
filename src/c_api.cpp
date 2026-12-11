@@ -7,9 +7,6 @@
 #if defined(PXS_AV_HAS_OMT)
 #include <pxs/av/omt.h>
 #endif
-#if defined(PXS_AV_HAS_AUDIO)
-#include <pxs/av/audio.h>
-#endif
 
 #include <algorithm>
 #include <exception>
@@ -28,17 +25,6 @@ struct pxs_av_finder {
     std::unique_ptr<av::Finder> impl;
     std::vector<av::Source> sources;
 };
-#if defined(PXS_AV_HAS_AUDIO)
-struct pxs_av_devices {
-    std::vector<av::audio::DeviceInfo> list;
-};
-struct pxs_av_audio {
-    std::unique_ptr<av::audio::Ring> ring;
-    std::unique_ptr<av::audio::Stream> stream;  // after the ring: its callback ends before the ring does
-    bool input = false;
-};
-#endif
-
 namespace {
 thread_local std::string lastError;
 
@@ -231,88 +217,5 @@ int pxs_av_receiver_capture(pxs_av_receiver *r, int timeoutMs, pxs_av_frame *out
         return 1;
     });
 }
-
-#if defined(PXS_AV_HAS_AUDIO)
-pxs_av_devices *pxs_av_devices_new(int direction, int nullBackend)
-{
-    return guard(static_cast<pxs_av_devices *>(nullptr), [&]() -> pxs_av_devices * {
-        std::string why;
-        auto list = av::audio::devices(direction == PXS_AV_INPUT ? av::audio::Direction::Input : av::audio::Direction::Output,
-                                       &why, nullBackend != 0);
-        if (list.empty() && !why.empty()) {
-            fail(PXS_AV_ERR_FAILED, why);
-            return nullptr;
-        }
-        return new pxs_av_devices{std::move(list)};
-    });
-}
-void pxs_av_devices_free(pxs_av_devices *d) { delete d; }
-int pxs_av_devices_count(const pxs_av_devices *d) { return d ? int(d->list.size()) : 0; }
-const char *pxs_av_devices_name(const pxs_av_devices *d, int i)
-{
-    return d && i >= 0 && size_t(i) < d->list.size() ? d->list[size_t(i)].name.c_str() : nullptr;
-}
-
-pxs_av_audio *pxs_av_audio_open(int direction, const pxs_av_audio_options *options)
-{
-    return guard(static_cast<pxs_av_audio *>(nullptr), [&]() -> pxs_av_audio * {
-        if (!options || (direction != PXS_AV_INPUT && direction != PXS_AV_OUTPUT) || options->channels < 0
-            || options->channels > 32 || options->buffer_frames < 0 || options->buffer_frames > 1 << 20) {
-            fail(PXS_AV_ERR_ARGUMENT, "invalid audio options");
-            return nullptr;
-        }
-        av::audio::StreamOptions o;
-        if (options->device) o.device = options->device;
-        if (options->sample_rate) o.sampleRate = options->sample_rate;
-        if (options->channels) o.channels = options->channels;
-        o.nullBackend = options->null_backend != 0;
-        const size_t buffer = options->buffer_frames ? size_t(options->buffer_frames) : 4096;
-        auto a = std::make_unique<pxs_av_audio>();
-        a->input = direction == PXS_AV_INPUT;
-        // Input: a late reader skips the oldest. Output: what was taken is played, so write() refuses beyond the buffer.
-        a->ring = std::make_unique<av::audio::Ring>(o.channels, a->input ? std::max<size_t>(buffer * 4, 1 << 14) : buffer, buffer);
-        av::audio::Ring *ring = a->ring.get();
-        std::string why;
-        if (a->input) {
-            a->stream = av::audio::openInput(o, [ring](const float *s, int n) { ring->write(s, size_t(n)); }, &why);
-        } else {
-            a->stream = av::audio::openOutput(o, [ring](float *s, int n) { ring->read(s, size_t(n)); }, &why);
-        }
-        if (!a->stream) {
-            fail(PXS_AV_ERR_FAILED, why);
-            return nullptr;
-        }
-        return a.release();
-    });
-}
-void pxs_av_audio_free(pxs_av_audio *a) { delete a; }
-int pxs_av_audio_read(pxs_av_audio *a, float *samples, int frames)
-{
-    if (!a || !a->input || !samples || frames < 0) return fail(PXS_AV_ERR_ARGUMENT, "not an input, or no buffer");
-    return int(a->ring->read(samples, size_t(frames)));
-}
-int pxs_av_audio_write(pxs_av_audio *a, const float *samples, int frames)
-{
-    if (!a || a->input || !samples || frames < 0) return fail(PXS_AV_ERR_ARGUMENT, "not an output, or no buffer");
-    return int(a->ring->write(samples, size_t(frames)));
-}
-#else
-pxs_av_devices *pxs_av_devices_new(int, int)
-{
-    fail(PXS_AV_ERR_UNAVAILABLE, kNotCompiled);
-    return nullptr;
-}
-void pxs_av_devices_free(pxs_av_devices *) {}
-int pxs_av_devices_count(const pxs_av_devices *) { return 0; }
-const char *pxs_av_devices_name(const pxs_av_devices *, int) { return nullptr; }
-pxs_av_audio *pxs_av_audio_open(int, const pxs_av_audio_options *)
-{
-    fail(PXS_AV_ERR_UNAVAILABLE, kNotCompiled);
-    return nullptr;
-}
-void pxs_av_audio_free(pxs_av_audio *) {}
-int pxs_av_audio_read(pxs_av_audio *, float *, int) { return PXS_AV_ERR_UNAVAILABLE; }
-int pxs_av_audio_write(pxs_av_audio *, const float *, int) { return PXS_AV_ERR_UNAVAILABLE; }
-#endif
 
 }  // extern "C"
