@@ -60,6 +60,12 @@ int main()
             [(__bridge id<MTLTexture>)client->frame(&w, &h) getBytes:px bytesPerRow:4 fromRegion:MTLRegionMake2D(5, 5, 1, 1) mipmapLevel:0];
             CHECK(px[0] == 10 && px[1] == 20 && px[2] == 30);
             CHECK(server->hasClients());
+            bool isNew = true;
+            client->frame(&w, &h, &isNew);  // nothing published since the last call
+            CHECK(!isNew);
+            bool listed = false;
+            for (const auto &entry : pxs::av::syphon::servers()) listed = listed || entry.id == server->sourceId();
+            CHECK(listed);
         }
     }
     return done();
