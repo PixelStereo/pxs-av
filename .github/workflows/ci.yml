@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # No Qt, no SDK, no hardware: NDI and OMT run against stand-ins, audio on miniaudio's silent device.
+  # No Qt, no SDK to install, no hardware: NDI and OMT run against stand-ins, audio on miniaudio's silent device.
   test:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
@@ -46,6 +46,9 @@ jobs:
           git init -q "$RUNNER_TEMP/libomt"
           git -C "$RUNNER_TEMP/libomt" fetch -q --depth 1 https://github.com/openmediatransport/libomt "$sha"
           git -C "$RUNNER_TEMP/libomt" checkout -q FETCH_HEAD
+      # MIDL (the DeckLink interfaces) and the compiler it preprocesses with
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
       - name: Configure
         shell: bash
         run: >
@@ -53,6 +56,9 @@ jobs:
           -DPXS_AV_OMT_INCLUDE_DIR="$RUNNER_TEMP/libomt" ${{ matrix.args }}
       - name: Build
         run: cmake --build build --config Release --parallel
+      - name: DeckLink was built
+        shell: bash
+        run: test -n "$(find build -name 'pxs_av_decklink.lib' -o -name 'libpxs_av_decklink.a')"
       - name: Test
         run: ctest --test-dir build --build-config Release --output-on-failure
       - name: No Qt anywhere

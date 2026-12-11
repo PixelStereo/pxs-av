@@ -3,7 +3,7 @@ SPDX-PackageName = "pxs-av"
 SPDX-PackageDownloadLocation = "https://github.com/PixelStereo/pxs-av"
 
 # Every file of this repository is offered under the same two licences: the GNU AGPL v3, or a commercial licence granted
-# by the copyright holder under a separate agreement (see LICENSING.md). The submodules in third_party keep their own.
+# by the copyright holder under a separate agreement (see LICENSING.md). What is in third_party keeps its own.
 [[annotations]]
 path = "**"
 precedence = "aggregate"
@@ -22,3 +22,10 @@ path = "src/omt_abi.h"
 precedence = "override"
 SPDX-FileCopyrightText = ["2025 Open Media Transport Contributors", "Pixel Stereo"]
 SPDX-License-Identifier = "MIT"
+
+# The DeckLink SDK's headers, as Blackmagic Design publishes them
+[[annotations]]
+path = "third_party/decklink/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Blackmagic Design"
+SPDX-License-Identifier = "BSL-1.0"

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 project(pxs-av VERSION 0.1.0 LANGUAGES CXX
-        DESCRIPTION "Live audio and video for Pixel Stereo applications: NDI, OMT, Syphon, Spout, sound cards (no Qt)")
+        DESCRIPTION "Live audio and video for Pixel Stereo applications: NDI, OMT, Syphon, Spout, DeckLink, sound cards (no Qt)")
 
 # A parent that already pulled pxs-av in must not define the targets twice.
 if(TARGET pxs-av::core)
@@ -12,6 +12,7 @@ option(PXS_AV_OMT "OMT transport (libomt is loaded when used, building needs not
 option(PXS_AV_AUDIO "Sound cards, through third_party/miniaudio" ON)
 option(PXS_AV_SYPHON "Syphon (macOS), built from third_party/syphon" ON)
 option(PXS_AV_SPOUT "Spout (Windows), built from third_party/spout2: never run yet" OFF)
+option(PXS_AV_DECKLINK "DeckLink and UltraStudio (the driver is loaded when used), SDK in third_party/decklink" ON)
 option(PXS_AV_BUILD_SHARED_C "Also build libpxs_av, the C interface as a shared library (for dart:ffi)" OFF)
 option(PXS_AV_BUILD_TESTS "Build the pxs-av tests" ${PROJECT_IS_TOP_LEVEL})
 option(PXS_AV_WARNINGS_AS_ERRORS "Treat warnings of pxs-av's own sources as errors (CI)" OFF)
@@ -137,6 +138,53 @@ if(PXS_AV_SPOUT)
     pxs_av_module(spout src/spout.cpp)
     target_link_libraries(pxs_av_spout PUBLIC pxs-av::core PRIVATE pxs_av_spout_sdk)
     list(APPEND PXS_AV_MODULES spout)
+endif()
+
+# DeckLink: the SDK's headers are in third_party/decklink (Boost licence), the driver (Desktop Video) is loaded when used.
+# Windows: its interfaces come from the SDK's IDL, compiled by MIDL (a Visual Studio developer prompt).
+if(PXS_AV_DECKLINK AND WIN32)
+    find_program(PXS_AV_MIDL midl)
+    if(NOT PXS_AV_MIDL)
+        message(WARNING "pxs-av: MIDL not found (run from a Visual Studio developer prompt): PXS_AV_DECKLINK turned off")
+        set(PXS_AV_DECKLINK OFF)
+    endif()
+endif()
+if(PXS_AV_DECKLINK AND NOT IOS AND NOT ANDROID)
+    set(decklink_dir ${CMAKE_CURRENT_SOURCE_DIR}/third_party/decklink)
+    pxs_av_module(decklink src/decklink.cpp src/decklink_frames.cpp)
+    target_link_libraries(pxs_av_decklink PUBLIC pxs-av::core)
+    if(WIN32)
+        set(decklink_gen ${CMAKE_CURRENT_BINARY_DIR}/decklink)
+        file(MAKE_DIRECTORY ${decklink_gen})
+        file(GLOB decklink_idl ${decklink_dir}/win/*.idl)
+        if(CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "ARM64")
+            set(decklink_arch arm64)
+        else()
+            set(decklink_arch x64)
+        endif()
+        add_custom_command(
+            OUTPUT ${decklink_gen}/DeckLinkAPI_h.h ${decklink_gen}/DeckLinkAPI_i.c
+            COMMAND ${PXS_AV_MIDL} /nologo /env ${decklink_arch} /I ${decklink_dir}/win /out ${decklink_gen}
+                    /h DeckLinkAPI_h.h /iid DeckLinkAPI_i.c /tlb DeckLinkAPI.tlb /proxy DeckLinkAPI_p.c
+                    /dlldata dlldata.c ${decklink_dir}/win/DeckLinkAPI.idl
+            DEPENDS ${decklink_idl}
+            COMMENT "DeckLink SDK interfaces (MIDL)"
+            VERBATIM)
+        target_sources(pxs_av_decklink PRIVATE ${decklink_gen}/DeckLinkAPI_h.h)
+        target_include_directories(pxs_av_decklink SYSTEM PRIVATE ${decklink_gen})
+        target_link_libraries(pxs_av_decklink PUBLIC ole32 oleaut32)
+    else()
+        if(APPLE)
+            set(decklink_sdk ${decklink_dir}/mac)
+            target_link_libraries(pxs_av_decklink PUBLIC "-framework CoreFoundation")
+        else()
+            set(decklink_sdk ${decklink_dir}/linux)
+        endif()
+        target_include_directories(pxs_av_decklink SYSTEM PRIVATE ${decklink_sdk})
+        target_sources(pxs_av_decklink PRIVATE ${decklink_sdk}/DeckLinkAPIDispatch.cpp)
+        set_source_files_properties(${decklink_sdk}/DeckLinkAPIDispatch.cpp PROPERTIES COMPILE_OPTIONS "-w")
+    endif()
+    list(APPEND PXS_AV_MODULES decklink)
 endif()
 
 # The C interface (include/pxs/c/pxs_av.h) over the modules above: a static library always, libpxs_av on request.

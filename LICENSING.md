@@ -23,7 +23,7 @@ the copyright holder, who is not bound by the licence of their own code.
 | Spout2 (`third_party/spout2`) | BSD 2-Clause | submodule, compiled in on Windows: reproduce its notice in binary distributions |
 | OMT: libomt, libomtnet, libvmx | MIT | not in this repository; loaded at run time, built by `scripts/build_omt.py` |
 | NDI runtime | NDI SDK License Agreement (proprietary) | not in this repository; loaded at run time |
-| DeckLink SDK headers | Boost Software License 1.0 | not in this repository yet (see README, to do) |
+| DeckLink SDK headers (`third_party/decklink`) | Boost Software License 1.0 | in the tree, compiled in |
 | Desktop Video (DeckLink driver) | Blackmagic Design EULA (proprietary) | not distributed; installed by the user |
 
 `src/ndi_abi.h` and `src/omt_abi.h` declare again the few structures and constants pxs-av calls, from headers published
