@@ -18,7 +18,6 @@ the copyright holder, who is not bound by the licence of their own code.
 
 | Component | Licence | How it is used |
 | --- | --- | --- |
-| miniaudio (`third_party/miniaudio`) | Public domain or MIT-0 | submodule, compiled in |
 | Syphon (`third_party/syphon`) | BSD 3-Clause | submodule, compiled in on macOS: reproduce its notice in binary distributions |
 | Spout2 (`third_party/spout2`) | BSD 2-Clause | submodule, compiled in on Windows: reproduce its notice in binary distributions |
 | OMT: libomt, libomtnet, libvmx | MIT | not in this repository; loaded at run time, built by `scripts/build_omt.py` |

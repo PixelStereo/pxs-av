@@ -17,15 +17,6 @@ endfunction()
 pxs_av_test(convert SOURCES convert.cpp LIBRARIES pxs-av::core)
 pxs_av_run(convert pxs_av_test_convert)
 
-if(TARGET pxs-av::audio)
-    pxs_av_test(audio SOURCES audio.cpp LIBRARIES pxs-av::audio pxs-av::c)
-    pxs_av_run(audio pxs_av_test_audio)
-    # An application with a miniaudio of its own links beside pxs-av's
-    pxs_av_test(two_miniaudio SOURCES two_miniaudio.cpp LIBRARIES pxs-av::audio)
-    target_include_directories(pxs_av_test_two_miniaudio SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/miniaudio)
-    pxs_av_run(two_miniaudio pxs_av_test_two_miniaudio)
-endif()
-
 if(TARGET pxs-av::ndi AND TARGET pxs-av::omt)
     # Stand-ins named as the real libraries, each in a folder of its own
     function(pxs_av_fake target folder name)
