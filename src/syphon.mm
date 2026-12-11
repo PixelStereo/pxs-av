@@ -73,6 +73,15 @@ public:
         }
     }
     bool hasClients() const override { return m_server.hasClients; }
+    std::string sourceId() const override
+    {
+        @autoreleasepool {
+            NSString *own = m_server.serverDescription[SyphonServerDescriptionUUIDKey];
+            for (NSDictionary *d in [[SyphonServerDirectory sharedDirectory] servers])
+                if ([d[SyphonServerDescriptionUUIDKey] isEqual:own]) return serverId(d);
+            return std::string();
+        }
+    }
 
 private:
     id<MTLDevice> m_device;
@@ -92,9 +101,14 @@ public:
             m_image = nil;
         }
     }
-    void *frame(int *width, int *height) override
+    void *frame(int *width, int *height, bool *isNew) override
     {
         @autoreleasepool {
+            if (isNew) *isNew = false;
+            if (m_client && !m_client.isValid) {
+                [m_client stop];
+                m_client = nil;
+            }
             if (!m_client) {
                 for (NSDictionary *d in [[SyphonServerDirectory sharedDirectory] servers]) {
                     if (serverId(d) != m_id) continue;
@@ -104,7 +118,10 @@ public:
             }
             if (m_client && m_client.hasNewFrame) {
                 id<MTLTexture> image = [m_client newFrameImage];
-                if (image) m_image = image;
+                if (image) {
+                    m_image = image;
+                    if (isNew) *isNew = true;
+                }
             }
             if (!m_image) return nullptr;
             if (width) *width = int(m_image.width);

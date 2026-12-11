@@ -23,9 +23,10 @@ public:
         return true;
     }
     bool send(void *texture) override { return texture && m_sender.SendTexture(static_cast<ID3D11Texture2D *>(texture)); }
+    std::string sourceId() const override { return m_sender.GetName(); }
 
 private:
-    spoutDX m_sender;
+    mutable spoutDX m_sender;  // GetName() is not const
 };
 
 class DxReceiver final : public Receiver {
@@ -37,8 +38,9 @@ public:
         m_receiver.ReleaseReceiver();
         m_receiver.CloseDirectX11();
     }
-    void *frame(int *width, int *height) override
+    void *frame(int *width, int *height, bool *isNew) override
     {
+        if (isNew) *isNew = false;
         if (!m_open) {
             if (!m_receiver.OpenDirectX11(m_device)) return nullptr;
             m_receiver.SetReceiverName(m_name.c_str());  // that sender only (waited for when it is not there)
@@ -49,7 +51,9 @@ public:
         if (!(m_gone && now < m_retry)) {
             m_gone = !m_receiver.ReceiveTexture(&m_texture) || !m_receiver.IsConnected();
             if (m_gone) m_retry = now + std::chrono::milliseconds(500);
-            else if (m_receiver.IsUpdated() && !resize()) return nullptr;  // a new sender, or another size
+            else if (m_receiver.IsUpdated()) {  // a new sender, or another size: copied from the next call on
+                if (!resize()) return nullptr;
+            } else if (isNew) *isNew = m_receiver.IsFrameNew();
         }
         if (!m_texture) return nullptr;
         if (width) *width = m_width;
@@ -59,12 +63,28 @@ public:
     bool connected() const override { return m_open && !m_gone; }
 
 private:
+    static bool supported(DXGI_FORMAT format)
+    {
+        switch (format) {
+        case DXGI_FORMAT_B8G8R8A8_UNORM:
+        case DXGI_FORMAT_B8G8R8A8_UNORM_SRGB:
+        case DXGI_FORMAT_B8G8R8X8_UNORM:
+        case DXGI_FORMAT_B8G8R8X8_UNORM_SRGB:
+        case DXGI_FORMAT_R8G8B8A8_UNORM:
+        case DXGI_FORMAT_R8G8B8A8_UNORM_SRGB:
+        case DXGI_FORMAT_R10G10B10A2_UNORM:
+        case DXGI_FORMAT_R16G16B16A16_UNORM:
+        case DXGI_FORMAT_R16G16B16A16_FLOAT:
+        case DXGI_FORMAT_R32G32B32A32_FLOAT: return true;
+        default: return false;
+        }
+    }
     bool resize()
     {
         const DXGI_FORMAT format = m_receiver.GetSenderFormat();
         const int w = int(m_receiver.GetSenderWidth()), h = int(m_receiver.GetSenderHeight());
         if (m_texture) m_texture->Release(), m_texture = nullptr;
-        if (w <= 0 || h <= 0 || (format != DXGI_FORMAT_B8G8R8A8_UNORM && format != DXGI_FORMAT_R8G8B8A8_UNORM)) return false;
+        if (w <= 0 || h <= 0 || !supported(format)) return false;
         D3D11_TEXTURE2D_DESC d = {};
         d.Width = UINT(w);
         d.Height = UINT(h);

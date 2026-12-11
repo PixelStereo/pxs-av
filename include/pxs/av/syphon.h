@@ -18,6 +18,8 @@ public:
     // Announces the recorded picture to the clients, once the command buffer has completed.
     virtual void publish() = 0;
     virtual bool hasClients() const = 0;
+    // The Source::id of this server in servers(), to leave it out of a list; empty until the machine has announced it.
+    virtual std::string sourceId() const = 0;
 };
 // `device`: id<MTLDevice>.
 std::unique_ptr<Server> createServer(void *device, const std::string &name, std::string *error = nullptr);
@@ -26,9 +28,10 @@ class Client {
 public:
     virtual ~Client() = default;
     // The newest picture as an id<MTLTexture> owned by the client, valid until the next call; nullptr: none yet.
-    virtual void *frame(int *width, int *height) = 0;
+    // `isNew`: false when it is the picture the last call gave.
+    virtual void *frame(int *width, int *height, bool *isNew = nullptr) = 0;
 };
-// `sourceId`: Source::id from servers(). The server is looked for again at each frame() until it appears.
+// `sourceId`: Source::id from servers(). The server is looked for at each frame() until it appears, and again when it restarts.
 std::unique_ptr<Client> createClient(void *device, const std::string &sourceId);
 
 }  // namespace pxs::av::syphon
