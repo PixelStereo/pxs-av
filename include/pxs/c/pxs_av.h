@@ -1,4 +1,4 @@
-/* pxs-av's C interface: NDI, OMT and the sound cards, for a program that is not C++ (Flutter through dart:ffi, a script).
+/* pxs-av's C interface: NDI and OMT, for a program that is not C++ (Flutter through dart:ffi, a script).
  *
  * Rules, the same for every function:
  *  - Nothing throws: a failure is a status (a negative number) or NULL; pxs_av_last_error() then says why, on that thread.
@@ -34,7 +34,7 @@ enum {
     PXS_AV_OK = 0,
     PXS_AV_ERR_ARGUMENT = -1,    /* a NULL, a size or a number that cannot be */
     PXS_AV_ERR_UNAVAILABLE = -2, /* not compiled in, or its runtime is missing */
-    PXS_AV_ERR_FAILED = -3,      /* the transport or the device refused */
+    PXS_AV_ERR_FAILED = -3,      /* the transport refused */
     PXS_AV_ERR_INTERNAL = -4     /* an exception was caught at the boundary: a bug, say it */
 };
 enum { PXS_AV_NDI = 0, PXS_AV_OMT = 1 };
@@ -86,30 +86,6 @@ PXS_AV_API pxs_av_receiver *pxs_av_receiver_new(int transport, const char *sourc
 PXS_AV_API void pxs_av_receiver_free(pxs_av_receiver *receiver);
 /* 1: `frame` is filled, its pixels valid until the next capture or the receiver's end; 0: none within the time. */
 PXS_AV_API int pxs_av_receiver_capture(pxs_av_receiver *receiver, int timeout_ms, pxs_av_frame *frame);
-
-/* ---- audio: interleaved 32-bit float ---- */
-
-enum { PXS_AV_INPUT = 0, PXS_AV_OUTPUT = 1 };
-typedef struct pxs_av_devices pxs_av_devices;
-PXS_AV_API pxs_av_devices *pxs_av_devices_new(int direction, int null_backend); /* the default one first */
-PXS_AV_API void pxs_av_devices_free(pxs_av_devices *devices);
-PXS_AV_API int pxs_av_devices_count(const pxs_av_devices *devices);
-PXS_AV_API const char *pxs_av_devices_name(const pxs_av_devices *devices, int index);
-
-typedef struct {
-    const char *device; /* NULL or "": the system's default */
-    int32_t sample_rate; /* 0: 48000 */
-    int32_t channels;    /* 0: 2 */
-    int32_t null_backend;
-    int32_t buffer_frames; /* the most kept waiting between the device and the caller; 0: 4096 */
-} pxs_av_audio_options;
-typedef struct pxs_av_audio pxs_av_audio;
-PXS_AV_API pxs_av_audio *pxs_av_audio_open(int direction, const pxs_av_audio_options *options);
-PXS_AV_API void pxs_av_audio_free(pxs_av_audio *audio);
-/* Input: fills `frames` frames, silence where nothing came yet; gives the frames really read. */
-PXS_AV_API int pxs_av_audio_read(pxs_av_audio *audio, float *samples, int frames);
-/* Output: gives the frames taken (fewer when the buffer is full). */
-PXS_AV_API int pxs_av_audio_write(pxs_av_audio *audio, const float *samples, int frames);
 
 #ifdef __cplusplus
 }

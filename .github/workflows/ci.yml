@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # No Qt, no SDK, no hardware: NDI and OMT run against stand-ins, audio on miniaudio's silent device.
+  # No Qt, no SDK, no hardware: NDI and OMT run against stand-ins.
   test:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
