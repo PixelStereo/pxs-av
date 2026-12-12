@@ -1,6 +1,7 @@
 # pxs-av
 
-Live video for Pixel Stereo applications: network video, GPU texture sharing and video cards.
+Live video for Pixel Stereo applications: network video and video cards.
+Local GPU texture sharing lives in [pxs-texshare](https://github.com/PixelStereo/pxs-texshare).
 C++17, no Qt, with a C interface for Flutter (`dart:ffi`) and other languages.
 
 pxs-av moves frames. Drawing pictures and widgets stays in
@@ -13,8 +14,6 @@ pxs-av moves frames. Drawing pictures and widgets stays in
 | --- | --- | --- | --- |
 | NDI | video | video | working; tested with the NDI 6 runtime on macOS |
 | OMT | video | video | working; tested with libomt on macOS |
-| Syphon (macOS) | Metal texture | Metal texture | working; tested in one process |
-| Spout (Windows) | D3D11 texture | D3D11 texture | ported from NyxMap, compiled in CI, **never run**, off by default |
 | DeckLink, UltraStudio | playout, with timecode | capture, with timecode | ported from NyxMap; ports, modes and capture tried on an UltraStudio 4K Mini without a signal (macOS), **playout never run** |
 
 CI builds and tests on Linux, macOS and Windows. No real runtime, card or device has been tried on Windows or Linux.
@@ -22,12 +21,10 @@ CI builds and tests on Linux, macOS and Windows. No real runtime, card or device
 ### To do
 
 - DeckLink: try playout, a signal coming in (format detection, timecode) and Linux and Windows on real cards; audio.
-- Try Spout (CI only compiles it) and the real runtimes and devices on Linux and Windows.
+- Try the real runtimes and devices on Linux and Windows.
 - NDI and OMT audio and metadata; interlaced video; 10-bit formats on the network transports.
-- C interface for Syphon, Spout and DeckLink, and a Dart package.
+- C interface for DeckLink, and a Dart package.
 - CMake install and package config.
-- Move NyxMap's Syphon and Spout to pxs-av. NyxMap must then drop its own Syphon target: both define the same
-  Objective-C classes.
 
 ## Used by
 
@@ -57,7 +54,6 @@ developer prompt), without which the module is turned off with a warning.
 ## Build
 
 ```sh
-git submodule update --init
 cmake -S . -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -106,7 +102,6 @@ if (sender) {
 - Times are in 100 ns units. NDI carries a timestamp and a timecode; OMT carries one value, the timecode when there is one.
 - `SenderOptions::async` (NDI): the buffer of a sent frame stays the library's until the next `send()` or `flush()`.
 - On macOS and iOS the application declares and asks for the local network permission itself.
-- Syphon learns of servers through the main run loop.
 
 ## Tests
 
@@ -122,9 +117,6 @@ cmake -S . -B build -DPXS_AV_NDI_INCLUDE_DIR="/path/to/NDI SDK/include" -DPXS_AV
 The second checks the declared structures against the SDKs' headers.
 
 ## Dependencies
-
-Submodules pinned to commits: Spout2 2.007.018, and Syphon-Framework at `f476167`, a commit of its
-main branch: its last release tag (`5`) is more than a hundred commits old.
 
 In the tree: the headers of Blackmagic's DeckLink SDK 12.0 (`third_party/decklink`, Boost Software License).
 

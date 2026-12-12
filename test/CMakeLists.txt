@@ -57,11 +57,6 @@ if(TARGET pxs-av::ndi AND TARGET pxs-av::omt)
     pxs_av_run(real_omt pxs_av_test_real_loopback omt)
 endif()
 
-if(TARGET pxs-av::syphon)
-    pxs_av_test(syphon SOURCES syphon.mm LIBRARIES pxs-av::syphon "-framework Foundation" "-framework Metal")
-    target_compile_options(pxs_av_test_syphon PRIVATE -fobjc-arc)
-    pxs_av_run(syphon pxs_av_test_syphon)
-endif()
 
 if(TARGET pxs-av::decklink)
     pxs_av_test(decklink SOURCES decklink.cpp LIBRARIES pxs-av::decklink)

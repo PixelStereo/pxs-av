@@ -25,11 +25,9 @@ jobs:
           - { name: Linux Clang, os: ubuntu-latest, args: -DCMAKE_CXX_COMPILER=clang++ }
           - { name: Linux sanitizers, os: ubuntu-latest, args: -DPXS_AV_SANITIZE=ON }
           - { name: macOS, os: macos-latest, args: "" }
-          - { name: Windows MSVC, os: windows-latest, args: -DPXS_AV_SPOUT=ON }
+          - { name: Windows MSVC, os: windows-latest, args: "" }
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
       # pxs-av refuses OMT without Avahi (libomt would end the process): its tests need the service
       - name: Start Avahi
         if: runner.os == 'Linux'

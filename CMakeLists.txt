@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 project(pxs-av VERSION 0.1.0 LANGUAGES CXX
-        DESCRIPTION "Live video for Pixel Stereo applications: NDI, OMT, Syphon, Spout (no Qt)")
+        DESCRIPTION "Live video for Pixel Stereo applications: NDI, OMT, DeckLink (no Qt)")
 
 # A parent that already pulled pxs-av in must not define the targets twice.
 if(TARGET pxs-av::core)
@@ -9,8 +9,6 @@ endif()
 
 option(PXS_AV_NDI "NDI transport (the runtime is loaded when used, building needs nothing)" ON)
 option(PXS_AV_OMT "OMT transport (libomt is loaded when used, building needs nothing)" ON)
-option(PXS_AV_SYPHON "Syphon (macOS), built from third_party/syphon" ON)
-option(PXS_AV_SPOUT "Spout (Windows), built from third_party/spout2: never run yet" OFF)
 option(PXS_AV_DECKLINK "DeckLink and UltraStudio (the driver is loaded when used), SDK in third_party/decklink" ON)
 option(PXS_AV_BUILD_SHARED_C "Also build libpxs_av, the C interface as a shared library (for dart:ffi)" OFF)
 option(PXS_AV_BUILD_TESTS "Build the pxs-av tests" ${PROJECT_IS_TOP_LEVEL})
@@ -18,24 +16,6 @@ option(PXS_AV_WARNINGS_AS_ERRORS "Treat warnings of pxs-av's own sources as erro
 option(PXS_AV_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer (GCC, Clang)" OFF)
 
 find_package(Threads REQUIRED)
-
-# A dependency in third_party that is not there turns its target off, with a warning (git submodule update --init).
-function(pxs_av_dependency option file)
-    if(${option} AND NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/${file}")
-        message(WARNING "pxs-av: third_party/${file} is missing (git submodule update --init): ${option} turned off")
-        set(${option} OFF PARENT_SCOPE)
-    endif()
-endfunction()
-if(APPLE AND NOT IOS)
-    pxs_av_dependency(PXS_AV_SYPHON syphon/SyphonServerBase.h)
-else()
-    set(PXS_AV_SYPHON OFF)
-endif()
-if(WIN32)
-    pxs_av_dependency(PXS_AV_SPOUT spout2/SPOUTSDK/SpoutGL/SpoutCopy.cpp)
-else()
-    set(PXS_AV_SPOUT OFF)
-endif()
 
 # Warnings and sanitizers apply to pxs-av's own targets only, never to a consumer (they are PRIVATE).
 function(pxs_av_harden target)
@@ -67,59 +47,14 @@ endfunction()
 # Frames, conversions and the runtime loader: no dependency.
 pxs_av_module(core src/video.cpp src/convert.cpp src/library.cpp)
 target_link_libraries(pxs_av_core PUBLIC ${CMAKE_DL_LIBS} Threads::Threads)
-set(PXS_AV_MODULES core)
 
 foreach(transport ndi omt)
     string(TOUPPER ${transport} upper)
     if(PXS_AV_${upper})
         pxs_av_module(${transport} src/${transport}.cpp)
         target_link_libraries(pxs_av_${transport} PUBLIC pxs-av::core)
-        list(APPEND PXS_AV_MODULES ${transport})
     endif()
 endforeach()
-
-if(PXS_AV_SYPHON)
-    enable_language(C OBJC OBJCXX)
-    set(syphon_dir ${CMAKE_CURRENT_SOURCE_DIR}/third_party/syphon)
-    # The sources import <Syphon/...>: expose the headers under this prefix.
-    file(GLOB syphon_headers "${syphon_dir}/*.h")
-    file(COPY ${syphon_headers} DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/syphon-include/Syphon")
-    file(GLOB syphon_sources "${syphon_dir}/*.m" "${syphon_dir}/*.c")
-    # Metal only: the OpenGL servers and clients are not built
-    list(FILTER syphon_sources EXCLUDE REGEX
-         "SyphonMetalServer|OpenGL|GLShader|GLVertices|RendererGL|RendererCoreGL|RendererLegacyGL|IOSurfaceImageCore|IOSurfaceImageLegacy|SyphonServer\\.m|SyphonClient\\.m|SyphonImage\\.m|SyphonCGL")
-    add_library(pxs_av_syphon_sdk STATIC ${syphon_sources})
-    set_target_properties(pxs_av_syphon_sdk PROPERTIES POSITION_INDEPENDENT_CODE ON EXPORT_NAME syphon_sdk)
-    target_include_directories(pxs_av_syphon_sdk PRIVATE ${syphon_dir} "${CMAKE_CURRENT_BINARY_DIR}/syphon-include")
-    target_compile_options(pxs_av_syphon_sdk PRIVATE -w "SHELL:-include ${syphon_dir}/Syphon_Prefix.pch"
-                           "$<$<COMPILE_LANGUAGE:OBJC>:-fobjc-arc>")
-    target_compile_definitions(pxs_av_syphon_sdk PRIVATE SYPHON_CORE_SHARE)
-
-    pxs_av_module(syphon src/syphon.mm)
-    target_include_directories(pxs_av_syphon SYSTEM PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/syphon-include")
-    target_compile_options(pxs_av_syphon PRIVATE -fobjc-arc)
-    target_link_libraries(pxs_av_syphon PUBLIC pxs-av::core PRIVATE pxs_av_syphon_sdk
-                          "-framework Foundation" "-framework Cocoa" "-framework Metal" "-framework IOSurface"
-                          "-framework CoreVideo")
-    list(APPEND PXS_AV_MODULES syphon)
-endif()
-
-if(PXS_AV_SPOUT)
-    set(spout_dir ${CMAKE_CURRENT_SOURCE_DIR}/third_party/spout2/SPOUTSDK)
-    # SpoutDX only (Direct3D 11): the SDK's OpenGL interop is not built
-    add_library(pxs_av_spout_sdk STATIC
-        ${spout_dir}/SpoutGL/SpoutCopy.cpp ${spout_dir}/SpoutGL/SpoutDirectX.cpp ${spout_dir}/SpoutGL/SpoutFrameCount.cpp
-        ${spout_dir}/SpoutGL/SpoutSenderNames.cpp ${spout_dir}/SpoutGL/SpoutSharedMemory.cpp
-        ${spout_dir}/SpoutGL/SpoutUtils.cpp ${spout_dir}/SpoutDirectX/SpoutDX/SpoutDX.cpp)
-    set_target_properties(pxs_av_spout_sdk PROPERTIES EXPORT_NAME spout_sdk)
-    target_include_directories(pxs_av_spout_sdk SYSTEM PUBLIC
-        $<BUILD_INTERFACE:${spout_dir}/SpoutGL> $<BUILD_INTERFACE:${spout_dir}/SpoutDirectX/SpoutDX>)
-    target_link_libraries(pxs_av_spout_sdk PUBLIC d3d11 dxgi)
-
-    pxs_av_module(spout src/spout.cpp)
-    target_link_libraries(pxs_av_spout PUBLIC pxs-av::core PRIVATE pxs_av_spout_sdk)
-    list(APPEND PXS_AV_MODULES spout)
-endif()
 
 # DeckLink: the SDK's headers are in third_party/decklink (Boost licence), the driver (Desktop Video) is loaded when used.
 # Windows: its interfaces come from the SDK's IDL, compiled by MIDL (a Visual Studio developer prompt).
@@ -165,7 +100,6 @@ if(PXS_AV_DECKLINK AND NOT IOS AND NOT ANDROID)
         target_sources(pxs_av_decklink PRIVATE ${decklink_sdk}/DeckLinkAPIDispatch.cpp)
         set_source_files_properties(${decklink_sdk}/DeckLinkAPIDispatch.cpp PROPERTIES COMPILE_OPTIONS "-w")
     endif()
-    list(APPEND PXS_AV_MODULES decklink)
 endif()
 
 # The C interface (include/pxs/c/pxs_av.h) over the modules above: a static library always, libpxs_av on request.
