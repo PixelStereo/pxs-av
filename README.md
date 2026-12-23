@@ -29,7 +29,7 @@ CI builds and tests on Linux, macOS and Windows. No real runtime, card or device
 ## Used by
 
 [NyxMap](https://github.com/PixelStereo/NyxMap) (NDI and OMT), and [pxs-qt](https://github.com/PixelStereo/pxs-qt)'s `pxs::atc` module (ATC
-timecode over NDI and OMT), which [Synop](https://github.com/PixelStereo/Synop) uses.
+timecode over NDI and OMT).
 
 ## Runtimes
 
